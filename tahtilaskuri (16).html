@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tahti- ja energialaskuri</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f3f5;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 1080px;
+        }
+        .calculator-layout {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 25px;
+            align-items: start;
+        }
+        .input-column {
+            min-width: 0;
+        }
+        .results-column {
+            position: sticky;
+            top: 20px;
+            min-width: 0;
+        }
+        .container.layout-narrow {
+            max-width: 650px;
+        }
+        .calculator-layout.layout-single-column {
+            grid-template-columns: 1fr;
+        }
+        .calculator-layout.layout-single-column .results-column {
+            position: static;
+        }
+        @media (max-width: 860px) {
+            .container {
+                max-width: 650px;
+            }
+            .calculator-layout {
+                grid-template-columns: 1fr;
+            }
+            .results-column {
+                position: static;
+            }
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 26px;
+        }
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background-color: #edf2f7;
+            color: #4a5568;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .mode-btn.active {
+            background-color: #2c3e50;
+            color: white;
+        }
+        .preset-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 8px;
+            margin-bottom: 25px;
+        }
+        .preset-btn {
+            background-color: #ecf0f1;
+            border: 2px solid #bdc3c7;
+            padding: 10px 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+        .preset-btn.active {
+            background-color: #3498db;
+            color: white;
+            border-color: #2980b9;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 4px;
+        }
+        
+        /* Haitarivalikon tyylit */
+        details {
+            background-color: #f8f9fa;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-top: 15px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        summary {
+            font-size: 15px;
+            font-weight: 700;
+            color: #2c3e50;
+            padding: 12px 15px;
+            background-color: #edf2f7;
+            cursor: pointer;
+            user-select: none;
+            outline: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        summary:hover {
+            background-color: #e2e8f0;
+        }
+        details[open] summary {
+            border-bottom: 1px solid #e2e8f0;
+            background-color: #e2e8f0;
+        }
+        .details-content {
+            padding: 15px;
+        }
+
+        .manual-distance {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #f8f9fa;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .manual-distance input, .manual-distance select {
+            width: 80px;
+            padding: 4px 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 14px;
+        }
+        .slider-group {
+            margin-bottom: 15px;
+        }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        .slider-label span.value {
+            font-weight: bold;
+            color: #e67e22;
+        }
+        .slider-label span.carbo-value {
+            font-weight: bold;
+            color: #9b59b6;
+        }
+        input[type="range"] {
+            width: 100%;
+            margin: 0;
+            cursor: pointer;
+        }
+        
+        .hp-block {
+            background-color: #f4f6f7;
+            border: 1px solid #dcdde1;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .hp-row-inputs {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .hp-block input.hp-name {
+            flex: 1;
+            padding: 5px 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+        .hp-block input.hp-km {
+            width: 65px;
+            padding: 5px;
+            text-align: center;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+        .hp-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .hp-btn {
+            flex: 1;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .hp-btn:hover { opacity: 0.9; }
+        .btn-add { background-color: #2ecc71; color: white; }
+        .btn-rem { background-color: #e74c3c; color: white; }
+        
+        .result-summary-group {
+            margin-top: 25px;
+            padding: 4px;
+            background: linear-gradient(135deg, #1abc9c, #2ecc71);
+            border-radius: 14px;
+            box-shadow: 0 4px 10px rgba(46, 204, 113, 0.25);
+        }
+        .result-summary-group .result-box {
+            margin-top: 0;
+            box-shadow: none;
+            border-radius: 10px 10px 0 0;
+        }
+        .result-summary-group .summary-box {
+            margin-top: 0;
+            border-radius: 0 0 10px 10px;
+            border: none;
+        }
+        .summary-box {
+            margin-top: 30px;
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        .carbo-box {
+            margin-top: 20px;
+            background-color: #f5eef8;
+            border: 1px solid #e8daef;
+            border-left: 5px solid #9b59b6;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        .dropbag-box {
+            margin-top: 20px;
+            background-color: #eaf2f8;
+            border: 1px solid #a9cce3;
+            border-left: 5px solid #2980b9;
+            border-radius: 10px;
+            padding: 15px;
+            display: none;
+        }
+        .summary-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 15px;
+            border-bottom: 1px dashed #e9ecef;
+        }
+        .summary-row:last-child {
+            border-bottom: none;
+        }
+        .summary-row span.split-time {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        .ultra-interval-report {
+            font-size: 13px;
+            background: #fff;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 5px;
+            border-left: 4px solid #e67e22;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            line-height: 1.6;
+        }
+        .interval-pace-box {
+            margin-top: 8px;
+            background: #fdfefe;
+            border: 1px solid #ebedef;
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
+        .checkbox-container-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .river-checkbox-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #eef7f9;
+            border: 1px solid #d4ebf0;
+            color: #1f618d;
+        }
+        .river-checkbox-container input {
+            cursor: pointer;
+            margin: 0;
+        }
+        .drink-checkbox-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #f5eef8;
+            border: 1px solid #e8daef;
+            color: #6c3483;
+        }
+        .drink-checkbox-container input {
+            cursor: pointer;
+            margin: 0;
+        }
+        .dropbag-point-header {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 6px 0 4px 0;
+            border-bottom: 1px solid #d4e6f1;
+        }
+        .dropbag-point-header .dp-title {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        .dropbag-point-header .dp-subtitle {
+            font-weight: bold;
+            font-size: 12.5px;
+        }
+        .save-load-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin: 4px 0 20px 0;
+        }
+        .save-load-btn {
+            background: #eef7f9;
+            border: 1px solid #d4ebf0;
+            color: #1f618d;
+            font-weight: 600;
+            font-size: 13px;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .save-load-btn:hover {
+            background: #d4ebf0;
+        }
+        .save-load-status {
+            font-size: 12px;
+            color: #27ae60;
+            font-weight: bold;
+        }
+        .km-splits-header {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 13px;
+            margin: 14px 0 6px 0;
+            padding-top: 10px;
+            border-top: 1px dashed #d5dbdb;
+        }
+        .km-splits-list {
+            max-height: 280px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+        }
+        .km-split-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+            font-size: 12.5px;
+            padding: 5px 8px;
+            border-bottom: 1px solid #f2f2f2;
+        }
+        .km-split-row:last-child {
+            border-bottom: none;
+        }
+        .km-split-otsikko {
+            font-weight: bold;
+            color: #7f8c8d;
+            background: #f8f9fa;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        .km-split-pace, .km-split-cum {
+            text-align: right;
+        }
+        .km-split-cum {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .km-split-viimeinen {
+            background: #fdf2e9;
+            font-weight: bold;
+        }
+        .river-alert, .dropbag-alert {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 4px;
+            font-size: 12px;
+        }
+        .river-alert {
+            color: #2980b9;
+            background-color: #ebf5fb;
+        }
+        .dropbag-alert {
+            color: #d35400;
+            background-color: #fdf2e9;
+            border: 1px dashed #e67e22;
+        }
+        .result-box {
+            margin-top: 20px;
+            padding: 22px;
+            background: linear-gradient(135deg, #1abc9c, #2ecc71);
+            color: white;
+            text-align: center;
+            border-radius: 10px;
+            font-size: 32px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(46, 204, 113, 0.3);
+        }
+        .result-label {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 5px;
+            opacity: 0.9;
+        }
+        .custom-carbo-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .custom-carbo-inputs .input-sub-group {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            font-size: 12px;
+        }
+        .custom-carbo-inputs input {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 4px;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Tahti- ja energialaskuri</h1>
+
+    <div class="save-load-bar">
+        <button type="button" class="save-load-btn" onclick="tallennaSuunnitelma()">💾 Tallenna suunnitelma</button>
+        <button type="button" class="save-load-btn" onclick="document.getElementById('load-plan-input').click()">📂 Avaa tallennettu suunnitelma</button>
+        <input type="file" id="load-plan-input" accept="application/json" style="display:none;" onchange="lataaSuunnitelma(event)">
+        <span id="save-load-status" class="save-load-status"></span>
+    </div>
+    
+    <div class="calculator-layout">
+    <div class="input-column">
+
+    <!-- PÄÄTILAN VALINTA -->
+    <div class="mode-selector">
+        <button id="btn-mode-tri" class="mode-btn active" onclick="vaihdaTila('triathlon')">Triathlon</button>
+        <button id="btn-mode-run" class="mode-btn" onclick="vaihdaTila('juoksu')">Juoksu</button>
+        <button id="btn-mode-ultra" class="mode-btn" onclick="vaihdaTila('ultra')">Ultrajuoksu</button>
+    </div>
+    
+    <!-- TRIATHLON PRESETIT -->
+    <div id="tri-presets" class="preset-group">
+        <button class="preset-btn active" onclick="valitseTriMatka('sprint', this)">Sprintti</button>
+        <button class="preset-btn" onclick="valitseTriMatka('olympia', this)">Olympiamatka</button>
+        <button class="preset-btn" onclick="valitseTriMatka('puoli', this)">Puolimatka</button>
+        <button class="preset-btn" onclick="valitseTriMatka('tays', this)">Täysmatka</button>
+    </div>
+
+    <!-- JUOKSU PRESETIT -->
+    <div id="run-presets" class="preset-group" style="display: none;">
+        <button class="preset-btn active" onclick="valitseJuoksuMatka('cooper', this)">Cooper</button>
+        <button class="preset-btn" onclick="valitseJuoksuMatka('5k', this)">5 km</button>
+        <button class="preset-btn" onclick="valitseJuoksuMatka('10k', this)">10 km</button>
+        <button class="preset-btn" onclick="valitseJuoksuMatka('puolim', this)">Puolimaraton</button>
+        <button class="preset-btn" onclick="valitseJuoksuMatka('maraton', this)">Maraton</button>
+        <button class="preset-btn" onclick="aktivoiJuoksuManuaalinen(this)">Manuaalinen</button>
+    </div>
+
+    <!-- ULTRAJUOKSU PRESETIT -->
+    <div id="ultra-presets" class="preset-group" style="display: none; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));">
+        <button class="preset-btn" onclick="valitseUltraTapahtuma('nuts', this)">NUTS Ylläs-Pallas</button>
+        <button class="preset-btn active" onclick="valitseUltraTapahtuma('oma', this)">Oma matka</button>
+    </div>
+    <div id="nuts-distance-presets" class="preset-group" style="display: none; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); margin-top: 8px;">
+        <button class="preset-btn" onclick="valitseUltraPreset('nuts160', this)">160 km</button>
+        <button class="preset-btn" onclick="valitseUltraPreset('nuts100', this)">100 km</button>
+        <button class="preset-btn" onclick="valitseUltraPreset('nuts66', this)">66 km</button>
+        <button class="preset-btn" onclick="valitseUltraPreset('nuts37', this)">37 km</button>
+    </div>
+    
+    <!-- UINTI & VAIHDOT -->
+    <div class="tri-field">
+        <div class="section-title">1. Uinti</div>
+        <div class="manual-distance">
+            <label for="dist-swim">Uinnin matka:</label>
+            <div><input type="number" id="dist-swim" step="50" oninput="laskeKaikki()" value="750"> metriä</div>
+        </div>
+        <div class="slider-group">
+            <div class="slider-label">Uinnin vauhti: <span id="swim-pace-val" class="value">2:00 / 100m</span></div>
+            <input type="range" id="swim-pace" min="60" max="240" value="120" oninput="laskeKaikki()">
+        </div>
+
+        <div class="section-title">2. Vaihto (T1)</div>
+        <div class="slider-group">
+            <div class="slider-label">Vaihtoaika: <span id="t1-m-val" class="value">3 min 00 s</span></div>
+            <input type="range" id="t1-m" min="0" max="1200" step="15" value="180" oninput="laskeKaikki()">
+        </div>
+
+        <div class="section-title">3. Pyöräily</div>
+        <div class="manual-distance">
+            <label for="dist-bike">Pyöräilyn matka:</label>
+            <div><input type="number" id="dist-bike" step="0.1" oninput="laskeKaikki()" value="20"> km</div>
+        </div>
+        <div class="slider-group">
+            <div class="slider-label">Keskinopeus: <span id="bike-speed-val" class="value">30.0 km/h</span></div>
+            <input type="range" id="bike-speed" min="150" max="500" value="300" oninput="laskeKaikki()">
+        </div>
+        <div class="slider-group">
+            <div class="slider-label" style="font-size: 13px;">Pyörän hiilihydraatit: <span id="bike-carbo-val" class="carbo-value">45 g/h</span></div>
+            <input type="range" id="bike-carbo" min="0" max="120" step="5" value="45" oninput="laskeKaikki()">
+        </div>
+
+        <div class="section-title">4. Vaihto (T2)</div>
+        <div class="slider-group">
+            <div class="slider-label">Vaihtoaika: <span id="t2-m-val" class="value">2 min 00 s</span></div>
+            <input type="range" id="t2-m" min="0" max="1200" step="15" value="120" oninput="laskeKaikki()">
+        </div>
+    </div>
+
+    <!-- VAKIOJUOKSU-KENTÄT (EI ULTRA) -->
+    <div class="standard-run-field">
+        <div class="section-title" id="run-section-title">5. Juoksu</div>
+        <div class="manual-distance">
+            <label for="dist-run" id="run-dist-label">Juoksun matka:</label>
+            <div><input type="number" id="dist-run" step="0.1" oninput="manuaalinenJuoksuMuutos()" value="5"> km</div>
+        </div>
+        <div id="cooper-note" style="display:none; font-size:12px; color:#8e44ad; background:#f5eef8; border:1px solid #e8daef; padding:8px 10px; border-radius:6px; margin-top:8px;">
+            🏃 Cooperin testissä juostaan tasan 12 minuuttia. Säädä alla olevaa juoksuvauhtia — matka lasketaan automaattisesti sen mukaan.
+        </div>
+    </div>
+
+    <!-- SULJETTAVA LEHTI: ULTRAJUOKSUN ASETUKSET -->
+    <details class="ultra-field" id="ultra-settings-details" style="display: none;">
+        <summary>⚙️ Ultrajuoksun asetukset</summary>
+        <div class="details-content">
+            <div class="manual-distance">
+                <label style="font-weight: bold; color: #2c3e50;">Kisan lähtöaika:</label>
+                <div>
+                    Päivä: 
+                    <select id="start-day" onchange="laskeKaikki()" style="width: 90px; margin-right: 5px;">
+                        <option value="5">Perjantai</option>
+                        <option value="6">Lauantai</option>
+                    </select>
+                    Klo: 
+                    <input type="number" id="start-hour" min="0" max="23" value="12" oninput="laskeKaikki()" style="width: 45px;"> :
+                    <input type="number" id="start-min" min="0" max="59" value="00" oninput="laskeKaikki()" style="width: 45px;">
+                </div>
+            </div>
+
+            <div class="manual-distance">
+                <label for="dist-ultra">Kokonaispituus:</label>
+                <div><input type="number" id="dist-ultra" step="0.1" oninput="laskeKaikki()" value="160.9"> km</div>
+            </div>
+
+            <div id="ultra-pace-anchor"></div>
+
+            <div class="slider-group" id="ultra-fluid-group">
+                <div class="slider-label">Arvioitu nestetarve: <span id="ultra-fluid-val" class="value">500 ml/h</span></div>
+                <input type="range" id="ultra-fluid" min="0" max="2000" step="100" value="500" oninput="laskeKaikki()">
+            </div>
+
+            <div id="hp-management-ui">
+                <div id="nuts-empty-note" style="display:none; font-size:12px; color:#8e44ad; background:#f5eef8; border:1px solid #e8daef; padding:8px 10px; border-radius:6px; margin-bottom:10px;">
+                    ℹ️ Tälle NUTS-matkalle ei ole vielä tallennettu valmiita huoltopisteitä. Lisää ne alle itse, tai toimita huoltopisteiden nimet, etäisyydet ja sulkeutumisajat, niin ne rakennetaan valmiiksi.
+                </div>
+                <div class="section-title">Huoltopisteiden (HP) nimet ja etäisyydet</div>
+                <div id="hp-container"></div>
+                <div class="hp-buttons">
+                    <button class="hp-btn btn-add" onclick="lisaaHuoltopiste()">+ Lisää huoltopiste</button>
+                    <button class="hp-btn btn-rem" onclick="poistaHuoltopiste()">Poista viimeisin</button>
+                </div>
+            </div>
+        </div>
+    </details>
+
+    <!-- VAUHTI- JA HH-LIUKURIT (SIJOITETAAN TILAN MUKAAN) -->
+    <div class="shared-run-settings">
+        <div id="shared-pace-anchor"></div>
+        <div class="slider-group" id="global-run-pace-group">
+            <div class="slider-label"><span id="pace-slider-title">Yleinen juoksuvauhti:</span> <span id="run-pace-val" class="value">7:30 / km</span></div>
+            <input type="range" id="run-pace" min="180" max="1080" value="450" oninput="paivitaYleinenVauhti()">
+        </div>
+        <div id="shared-carbo-anchor"></div>
+        <div class="slider-group" id="run-carbo-group">
+            <div class="slider-label">Suunniteltu hiilihydraattimäärä tunnissa: <span id="run-carbo-val" class="carbo-value">60 g/h</span></div>
+            <input type="range" id="run-carbo" min="0" max="120" step="5" value="60" oninput="laskeKaikki()">
+        </div>
+    </div>
+
+    <!-- SULJETTAVA LEHTI: ENERGIANLÄHDE & TUOTEMÄÄRITYKSET -->
+    <details>
+        <summary>⚡ Energianlähde & Tuotemääritykset</summary>
+        <div class="details-content">
+            <div id="energy-carbo-anchor"></div>
+            <div id="energy-fluid-anchor"></div>
+            <div class="slider-group non-ultra-only">
+                <div class="slider-label">
+                    <span>Geelit: <span id="ratio-gels-val" style="font-weight:bold; color:#9b59b6;">100%</span></span>
+                    <span>Urheilujuoma: <span id="ratio-drink-val" style="font-weight:bold; color:#2980b9;">0%</span></span>
+                </div>
+                <input type="range" id="energy-ratio" min="0" max="100" step="5" value="0" oninput="laskeKaikki()">
+            </div>
+            <div class="ultra-only-note" style="display:none; font-size:12px; color:#6c3483; background:#f5eef8; border:1px solid #e8daef; padding:8px 10px; border-radius:6px; margin-bottom:15px;">
+                🥤 Urheilujuoman lisäys hoidetaan huoltopistekohtaisesti reittiaikataulussa ("Lisää urheilujuoma" -valinta). Loput hiilihydraattitarpeesta katetaan geeleillä.
+            </div>
+            
+            <div class="custom-carbo-inputs">
+                <div class="input-sub-group">
+                    <label for="custom-gel-g">Oma geeli (g HH / kpl):</label>
+                    <input type="number" id="custom-gel-g" value="45" min="5" max="100" oninput="laskeKaikki()">
+                </div>
+                <div class="input-sub-group">
+                    <label for="custom-drink-g">Oma juoma (g HH / 500ml):</label>
+                    <input type="number" id="custom-drink-g" value="90" min="5" max="150" oninput="laskeKaikki()">
+                </div>
+                <div class="input-sub-group" style="grid-column: 1 / -1;">
+                    <label for="custom-other-g">Muut (esim. patukat) – HH yhteensä (g):</label>
+                    <input type="number" id="custom-other-g" value="0" min="0" max="2000" oninput="laskeKaikki()">
+                </div>
+            </div>
+        </div>
+    </details>
+
+    </div><!-- /input-column -->
+
+    <!-- TULOSPALSTA: pysyy näkyvissä oikealla, ei tarvitse scrollata -->
+    <div class="results-column">
+
+    <!-- LOPPUAIKA + ERITTELYLAATIKKO: näkyvät yhdessä, jotta kokonaisaika ja splitit näkyvät yhdellä silmäyksellä -->
+    <div class="result-summary-group">
+        <div class="result-box">
+            <div class="result-label" id="result-title">Kokonaisaika</div>
+            <div id="kokonaisaika">00:00:00</div>
+            <div id="maali-kello-aika" style="font-size: 16px; font-weight: normal; margin-top: 5px; opacity: 0.9;"></div>
+        </div>
+        <div class="summary-box" id="summary-area">
+            <div class="summary-title" id="summary-box-title">Splitit (Aika & Osuus)</div>
+            <div id="lahto-juoma-schedule-box" class="drink-checkbox-container" style="display:none; margin-bottom: 12px;">
+                <input type="checkbox" id="lahto-juoma-chk" checked onchange="muutaLahtoJuoma(this.checked)">
+                <label for="lahto-juoma-chk">🥤 Urheilujuoma mukana jo lähdössä (<span class="lbl-drink-g">90</span>g)</label>
+            </div>
+            <div id="split-rows-container"></div>
+        </div>
+    </div>
+
+    <!-- DROP BAG -YHTEENVETO -->
+    <div class="dropbag-box" id="dropbag-area">
+        <div class="summary-title" style="color: #2980b9;">💼 Drop Bag -pakkauslista pisteittäin</div>
+        <div id="dropbag-rows-container"></div>
+    </div>
+
+    <!-- HIILIHYDRAATTI- JA ENERGIATARVE -->
+    <div class="carbo-box">
+        <div class="summary-title" style="color: #8e44ad;">Kisan kokonaisenergia ja tankkaus</div>
+        <div class="summary-row"><span>Arvioitu kokonaishiilihydraatti:</span> <span id="total-carbo-grams" style="font-weight: bold;">0 g</span></div>
+        <div class="summary-row"><span>Tarvittava urheilujuoma (<span class="lbl-drink-g">90</span>g):</span> <span id="total-drink-bottles" style="font-weight: bold; color: #2980b9;">0.0 pulloa</span></div>
+        <div class="summary-row"><span>Tarvittavat energiageelit (<span class="lbl-gel-g">45</span>g):</span> <span id="total-gels-count" style="font-weight: bold; color: #9b59b6;">0.0 kpl</span></div>
+        <div class="summary-row"><span>Muista lähteistä (patukat yms.):</span> <span id="total-other-grams" style="font-weight: bold; color: #d35400;">0 g HH</span></div>
+        <div class="summary-row" style="border-top: 1px solid #d5f5e3; margin-top: 8px; padding-top: 8px;">
+            <span style="font-weight: bold; color: #2c3e50;">Nesteen tarve yhteensä:</span> 
+            <span style="text-align: right; font-weight: bold; color: #27ae60; font-size: 16px;" id="nduranz-ml-total">~0 ml</span>
+        </div>
+    </div>
+
+    </div><!-- /results-column -->
+    </div><!-- /calculator-layout -->
+
+</div>
+
+<script>
+let nykyinenTila = 'triathlon';
+let ultraTyyppi = 'oma';
+let valiVauhdit = {}; 
+let jokiValinnat = {}; 
+let juomaValinnat = {};
+let lahtoJuoma = true;
+let onkoCooperTesti = false;
+let tilaAlustettu = { triathlon: false, juoksu: false, ultra: false };
+
+const triPresetit = {
+    sprint: { swim: 750, bike: 20, run: 5, bikeCarbo: 45, runCarbo: 0 },
+    olympia: { swim: 1500, bike: 40, run: 10, bikeCarbo: 60, runCarbo: 45 },
+    puoli: { swim: 1900, bike: 90, run: 21.1, bikeCarbo: 90, runCarbo: 60 },
+    tays: { swim: 3800, bike: 180, run: 42.2, bikeCarbo: 90, runCarbo: 75 }
+};
+
+const juoksuPresetit = {
+    cooper: { run: 3.0, carbo: 0 },
+    '5k': { run: 5.0, carbo: 0 },
+    '10k': { run: 10.0, carbo: 30 },
+    puolim: { run: 21.1, carbo: 60 },
+    maraton: { run: 42.2, carbo: 75 }
+};
+
+const nuts160Data = {
+    pituus: 160.9,
+    hps: [
+        { km: 11.7, nimi: "Mustavaara (Pyhäkero)", oletusVauhti: 480, joki: false, dropbag: false },
+        { km: 31.5, nimi: "Ketomella", oletusVauhti: 420, joki: true, dropbag: false },
+        { km: 66.0, nimi: "Pallas", oletusVauhti: 510, joki: false, dropbag: true }, 
+        { km: 87.0, nimi: "Rauhala", oletusVauhti: 460, joki: false, dropbag: false },
+        { km: 98.3, nimi: "Pahtavuoma", oletusVauhti: 440, joki: false, dropbag: false },
+        { km: 111.7, nimi: "Peurakaltio", oletusVauhti: 450, joki: false, dropbag: true }, 
+        { km: 121.0, nimi: "Kotamaja", oletusVauhti: 490, joki: true, dropbag: false },
+        { km: 139.7, nimi: "Ylläsjärvi", oletusVauhti: 520, joki: false, dropbag: false },
+        { km: 147.0, nimi: "Kellokas", oletusVauhti: 460, joki: false, dropbag: false }
+    ],
+    loppuVauhti: 480,
+    loppuJoki: false,
+    loppuDropbag: false,
+    startDay: "5", startHour: "13", startMin: "00",
+    lahtoNimi: "Hetta (Lähtö)",
+    maaliNimi: "Äkäslompolo (Maali)"
+};
+
+const nuts100Data = {
+    pituus: 103,
+    hps: [
+        { km: 8.2, nimi: "Pallas (sulkeutuu 03:00)", oletusVauhti: 420, joki: false, dropbag: false },
+        { km: 29.2, nimi: "Rauhala (sulkeutuu 08:00)", oletusVauhti: 460, joki: false, dropbag: false },
+        { km: 40.4, nimi: "Pahtavuoma (sulkeutuu 10:00)", oletusVauhti: 440, joki: false, dropbag: false },
+        { km: 53.8, nimi: "Peurakaltio (sulkeutuu 13:00)", oletusVauhti: 450, joki: false, dropbag: true },
+        { km: 63.1, nimi: "Kotamaja", oletusVauhti: 490, joki: true, dropbag: false },
+        { km: 81.8, nimi: "Ylläsjärvi (sulkeutuu 19:00)", oletusVauhti: 520, joki: false, dropbag: false },
+        { km: 89.1, nimi: "Kellokas (sulkeutuu 21:00)", oletusVauhti: 460, joki: false, dropbag: false }
+    ],
+    loppuVauhti: 480,
+    loppuJoki: false,
+    loppuDropbag: false,
+    startDay: "5", startHour: "23", startMin: "00",
+    lahtoNimi: "Pallas (Lähtö)",
+    maaliNimi: "Äkäslompolo (Maali)"
+};
+
+const nuts66Data = {
+    pituus: 66,
+    hps: [
+        { km: 11.7, nimi: "Mustavaara (Pyhäkero) (sulkeutuu 17:00)", oletusVauhti: 480, joki: false, dropbag: false },
+        { km: 31.5, nimi: "Ketomella (sulkeutuu 21:00)", oletusVauhti: 420, joki: true, dropbag: false }
+    ],
+    loppuVauhti: 510,
+    loppuJoki: false,
+    loppuDropbag: false,
+    startDay: "5", startHour: "15", startMin: "00",
+    lahtoNimi: "Hetta (Lähtö)",
+    maaliNimi: "Pallas (Maali)"
+};
+
+const nuts37Data = {
+    pituus: 34.9,
+    hps: [
+        { km: 13.7, nimi: "Ylläsjärvi (sulkeutuu 19:00)", oletusVauhti: 520, joki: false, dropbag: false },
+        { km: 21.0, nimi: "Kellokas (sulkeutuu 21:00)", oletusVauhti: 460, joki: false, dropbag: false }
+    ],
+    loppuVauhti: 480,
+    loppuJoki: false,
+    loppuDropbag: false,
+    startDay: "6", startHour: "12", startMin: "00",
+    lahtoNimi: "Äkäslompolo (Lähtö)",
+    maaliNimi: "Äkäslompolo (Maali)"
+};
+
+const nutsReitit = {
+    nuts160: nuts160Data,
+    nuts100: nuts100Data,
+    nuts66: nuts66Data,
+    nuts37: nuts37Data
+};
+
+let huoltopisteet = [];
+
+function siirraLiukusaatimet(tila) {
+    const paceGroup = document.getElementById('global-run-pace-group');
+    const carboGroup = document.getElementById('run-carbo-group');
+    const fluidGroup = document.getElementById('ultra-fluid-group');
+
+    document.getElementById('energy-fluid-anchor').after(fluidGroup);
+
+    if (tila === 'ultra') {
+        document.getElementById('ultra-pace-anchor').after(paceGroup);
+        document.getElementById('energy-carbo-anchor').after(carboGroup);
+    } else {
+        document.getElementById('shared-pace-anchor').after(paceGroup);
+        document.getElementById('shared-carbo-anchor').after(carboGroup);
+    }
+}
+
+function keraaTallennusdata() {
+    return {
+        versio: 1,
+        nykyinenTila: nykyinenTila,
+        ultraTyyppi: ultraTyyppi,
+        onkoCooperTesti: onkoCooperTesti,
+        lahtoJuoma: lahtoJuoma,
+        huoltopisteet: huoltopisteet,
+        valiVauhdit: valiVauhdit,
+        jokiValinnat: jokiValinnat,
+        juomaValinnat: juomaValinnat,
+        kentat: {
+            'bike-carbo': document.getElementById('bike-carbo').value,
+            'bike-speed': document.getElementById('bike-speed').value,
+            'custom-drink-g': document.getElementById('custom-drink-g').value,
+            'custom-gel-g': document.getElementById('custom-gel-g').value,
+            'custom-other-g': document.getElementById('custom-other-g').value,
+            'dist-bike': document.getElementById('dist-bike').value,
+            'dist-run': document.getElementById('dist-run').value,
+            'dist-swim': document.getElementById('dist-swim').value,
+            'dist-ultra': document.getElementById('dist-ultra').value,
+            'energy-ratio': document.getElementById('energy-ratio').value,
+            'run-carbo': document.getElementById('run-carbo').value,
+            'run-pace': document.getElementById('run-pace').value,
+            'start-day': document.getElementById('start-day').value,
+            'start-hour': document.getElementById('start-hour').value,
+            'start-min': document.getElementById('start-min').value,
+            'swim-pace': document.getElementById('swim-pace').value,
+            't1-m': document.getElementById('t1-m').value,
+            't2-m': document.getElementById('t2-m').value,
+            'ultra-fluid': document.getElementById('ultra-fluid').value
+        }
+    };
+}
+
+function tallennaSuunnitelma() {
+    const data = keraaTallennusdata();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const paivays = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `tahtilaskuri-suunnitelma-${paivays}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    naytaTallennusStatus('✅ Suunnitelma tallennettu tiedostoon.');
+}
+
+function lataaSuunnitelma(event) {
+    const tiedosto = event.target.files[0];
+    if (!tiedosto) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            palautaTallennusdata(data);
+            naytaTallennusStatus('✅ Suunnitelma ladattu.');
+        } catch (err) {
+            naytaTallennusStatus('⚠️ Tiedoston lukeminen epäonnistui.');
+        }
+    };
+    reader.readAsText(tiedosto);
+    event.target.value = '';
+}
+
+function palautaTallennusdata(data) {
+    if (!data || !data.kentat) return;
+
+    tilaAlustettu = { triathlon: true, juoksu: true, ultra: true };
+
+    huoltopisteet = data.huoltopisteet || [];
+    valiVauhdit = data.valiVauhdit || {};
+    jokiValinnat = data.jokiValinnat || {};
+    juomaValinnat = data.juomaValinnat || {};
+    lahtoJuoma = (data.lahtoJuoma !== undefined) ? data.lahtoJuoma : true;
+    ultraTyyppi = data.ultraTyyppi || 'oma';
+    onkoCooperTesti = data.onkoCooperTesti || false;
+
+    vaihdaTila(data.nykyinenTila || 'triathlon');
+
+    Object.keys(data.kentat).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = data.kentat[id];
+    });
+    document.getElementById('lahto-juoma-chk').checked = lahtoJuoma;
+    document.getElementById('dist-run').readOnly = onkoCooperTesti;
+    document.getElementById('run-dist-label').innerText = onkoCooperTesti ? "Matka 12 minuutissa (arvio):" : "Juoksun matka:";
+    document.getElementById('cooper-note').style.display = onkoCooperTesti ? 'block' : 'none';
+
+    if (nykyinenTila === 'ultra') {
+        const onkoNuts = ultraTyyppi.startsWith('nuts');
+        document.getElementById('nuts-distance-presets').style.display = onkoNuts ? 'grid' : 'none';
+        document.querySelectorAll('#ultra-presets .preset-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#nuts-distance-presets .preset-btn').forEach(b => b.classList.remove('active'));
+        if (onkoNuts) {
+            document.querySelector('#ultra-presets .preset-btn').classList.add('active');
+            const matkaIndeksi = { nuts160: 0, nuts100: 1, nuts66: 2, nuts37: 3 }[ultraTyyppi] || 0;
+            document.querySelectorAll('#nuts-distance-presets .preset-btn')[matkaIndeksi].classList.add('active');
+            const reitti = nutsReitit[ultraTyyppi];
+            document.getElementById('hp-management-ui').style.display = (reitti && reitti.hps.length > 0) ? 'none' : 'block';
+            document.getElementById('nuts-empty-note').style.display = (reitti && reitti.hps.length === 0) ? 'block' : 'none';
+        } else {
+            document.querySelectorAll('#ultra-presets .preset-btn')[1].classList.add('active');
+            document.getElementById('hp-management-ui').style.display = 'block';
+            document.getElementById('nuts-empty-note').style.display = 'none';
+        }
+        paivitaHpKayttoliittyma();
+    }
+
+    laskeKaikki();
+}
+
+function naytaTallennusStatus(teksti) {
+    const el = document.getElementById('save-load-status');
+    el.innerText = teksti;
+    setTimeout(() => { el.innerText = ''; }, 4000);
+}
+
+function vaihdaTila(tila) {
+    nykyinenTila = tila;
+    siirraLiukusaatimet(tila);
+    const triFields = document.querySelectorAll('.tri-field');
+    const stdRunFields = document.querySelectorAll('.standard-run-field');
+    const ultraSettingsDetails = document.getElementById('ultra-settings-details');
+    const calculatorLayout = document.querySelector('.calculator-layout');
+    const mainContainer = document.querySelector('.container');
+
+    if (tila === 'ultra') {
+        calculatorLayout.classList.add('layout-single-column');
+        mainContainer.classList.add('layout-narrow');
+    } else {
+        calculatorLayout.classList.remove('layout-single-column');
+        mainContainer.classList.remove('layout-narrow');
+    }
+
+    document.querySelectorAll('.non-ultra-only').forEach(el => el.style.display = tila === 'ultra' ? 'none' : '');
+    document.querySelector('.ultra-only-note').style.display = tila === 'ultra' ? 'block' : 'none';
+    
+    document.getElementById('btn-mode-tri').className = tila === 'triathlon' ? 'mode-btn active' : 'mode-btn';
+    document.getElementById('btn-mode-run').className = tila === 'juoksu' ? 'mode-btn active' : 'mode-btn';
+    document.getElementById('btn-mode-ultra').className = tila === 'ultra' ? 'mode-btn active' : 'mode-btn';
+
+    document.getElementById('tri-presets').style.display = tila === 'triathlon' ? 'grid' : 'none';
+    document.getElementById('run-presets').style.display = tila === 'juoksu' ? 'grid' : 'none';
+    document.getElementById('ultra-presets').style.display = tila === 'ultra' ? 'grid' : 'none';
+    if (tila !== 'ultra') {
+        document.getElementById('nuts-distance-presets').style.display = 'none';
+    }
+
+    if (tila === 'triathlon') {
+        triFields.forEach(f => f.style.display = '');
+        stdRunFields.forEach(f => f.style.display = '');
+        ultraSettingsDetails.style.display = 'none';
+        document.getElementById('dropbag-area').style.display = 'none';
+        document.getElementById('lahto-juoma-schedule-box').style.display = 'none';
+        document.getElementById('pace-slider-title').innerText = "Juoksuvauhti:";
+        document.getElementById('run-section-title').innerText = "5. Juoksu";
+        document.getElementById('result-title').innerText = "Kokonaisaika";
+        document.getElementById('summary-box-title').innerText = "Splitit (Aika & Osuus)";
+        document.getElementById('maali-kello-aika').style.display = 'none';
+        if (!tilaAlustettu.triathlon) {
+            valitseTriMatka('sprint', document.querySelector('#tri-presets .preset-btn'));
+            tilaAlustettu.triathlon = true;
+        }
+    } else if (tila === 'juoksu') {
+        triFields.forEach(f => f.style.display = 'none');
+        stdRunFields.forEach(f => f.style.display = '');
+        ultraSettingsDetails.style.display = 'none';
+        document.getElementById('dropbag-area').style.display = 'none';
+        document.getElementById('lahto-juoma-schedule-box').style.display = 'none';
+        document.getElementById('pace-slider-title').innerText = "Juoksuvauhti:";
+        document.getElementById('run-section-title').innerText = "Juoksumatka";
+        document.getElementById('result-title').innerText = "Juoksuaika";
+        document.getElementById('summary-box-title').innerText = "Aikaerittely";
+        document.getElementById('maali-kello-aika').style.display = 'none';
+        if (!tilaAlustettu.juoksu) {
+            valitseJuoksuMatka('10k', document.querySelectorAll('#run-presets .preset-btn')[2]);
+            tilaAlustettu.juoksu = true;
+        }
+    } else if (tila === 'ultra') {
+        triFields.forEach(f => f.style.display = 'none');
+        stdRunFields.forEach(f => f.style.display = 'none');
+        ultraSettingsDetails.style.display = 'block';
+        document.getElementById('dropbag-area').style.display = 'block';
+        document.getElementById('lahto-juoma-schedule-box').style.display = 'flex';
+        document.getElementById('pace-slider-title').innerText = "Yleinen pohjavauhti korjauksille:";
+        document.getElementById('result-title').innerText = "Arvioitu loppuaika";
+        document.getElementById('summary-box-title').innerText = "Reittiaikataulu & Maastokohtaiset vauhdit";
+        document.getElementById('maali-kello-aika').style.display = 'block';
+        if (!tilaAlustettu.ultra) {
+            valitseUltraTapahtuma('nuts', document.querySelectorAll('#ultra-presets .preset-btn')[0]);
+            tilaAlustettu.ultra = true;
+        }
+    }
+    laskeKaikki();
+}
+
+function valitseUltraTapahtuma(tyyppi, painike) {
+    document.querySelectorAll('#ultra-presets .preset-btn').forEach(b => b.classList.remove('active'));
+    painike.classList.add('active');
+
+    if (tyyppi === 'nuts') {
+        document.getElementById('nuts-distance-presets').style.display = 'grid';
+        const ekaMatka = document.querySelector('#nuts-distance-presets .preset-btn');
+        valitseUltraPreset('nuts160', ekaMatka);
+    } else {
+        document.getElementById('nuts-distance-presets').style.display = 'none';
+        valitseUltraPreset('oma', painike);
+    }
+}
+
+function valitseUltraPreset(tyyppi, painike) {
+    ultraTyyppi = tyyppi;
+
+    if (tyyppi === 'oma') {
+        document.querySelectorAll('#ultra-presets .preset-btn').forEach(b => b.classList.remove('active'));
+    } else {
+        document.querySelectorAll('#nuts-distance-presets .preset-btn').forEach(b => b.classList.remove('active'));
+    }
+    painike.classList.add('active');
+
+    const hpUi = document.getElementById('hp-management-ui');
+    valiVauhdit = {}; 
+    jokiValinnat = {};
+    juomaValinnat = {};
+    lahtoJuoma = true;
+    document.getElementById('lahto-juoma-chk').checked = true;
+
+    if (tyyppi.startsWith('nuts')) {
+        const reitti = nutsReitit[tyyppi];
+        hpUi.style.display = reitti.hps.length > 0 ? 'none' : 'block';
+        document.getElementById('nuts-empty-note').style.display = reitti.hps.length === 0 ? 'block' : 'none';
+        document.getElementById('dist-ultra').value = reitti.pituus;
+        document.getElementById('run-pace').value = 450; 
+        document.getElementById('start-day').value = reitti.startDay; 
+        document.getElementById('start-hour').value = reitti.startHour; 
+        document.getElementById('start-min').value = reitti.startMin;
+        huoltopisteet = JSON.parse(JSON.stringify(reitti.hps));
+        
+        huoltopisteet.forEach((hp, i) => { 
+            valiVauhdit[i] = hp.oletusVauhti; 
+            jokiValinnat[i] = hp.joki || false;
+            juomaValinnat[i] = false;
+        });
+        valiVauhdit[huoltopisteet.length] = reitti.loppuVauhti;
+        jokiValinnat[huoltopisteet.length] = reitti.loppuJoki || false;
+    } else {
+        hpUi.style.display = 'block';
+        document.getElementById('nuts-empty-note').style.display = 'none';
+        document.getElementById('dist-ultra').value = 80;
+        huoltopisteet = [
+            { km: 20, nimi: "Oma Huolto 1", dropbag: false },
+            { km: 40, nimi: "Oma Huolto 2", dropbag: true },
+            { km: 60, nimi: "Oma Huolto 3", dropbag: false }
+        ];
+        huoltopisteet.forEach((hp, i) => { 
+            valiVauhdit[i] = 450; 
+            jokiValinnat[i] = false;
+            juomaValinnat[i] = false;
+        });
+        valiVauhdit[huoltopisteet.length] = 450;
+        jokiValinnat[huoltopisteet.length] = false;
+    }
+    paivitaHpKayttoliittyma();
+    laskeKaikki();
+}
+
+function paivitaYleinenVauhti() {
+    if (nykyinenTila === 'ultra') {
+        const pPace = parseInt(document.getElementById('run-pace').value);
+        for (let k in valiVauhdit) {
+            valiVauhdit[k] = pPace;
+        }
+    }
+    laskeKaikki();
+}
+
+function muutaValiVauhti(index, value) {
+    valiVauhdit[index] = parseInt(value);
+    laskeKaikki();
+}
+
+function muutaJokiValinta(index, checked) {
+    jokiValinnat[index] = checked;
+    laskeKaikki();
+}
+
+function muutaJuomaValinta(index, checked) {
+    juomaValinnat[index] = checked;
+    laskeKaikki();
+}
+
+function muutaLahtoJuoma(checked) {
+    lahtoJuoma = checked;
+    laskeKaikki();
+}
+
+function lisaaHuoltopiste() {
+    let uusiKm = huoltopisteet.length > 0 ? huoltopisteet[huoltopisteet.length - 1].km + 15 : 15;
+    huoltopisteet.push({ km: uusiKm, nimi: `Huolto ${huoltopisteet.length + 1}`, dropbag: false });
+    valiVauhdit[huoltopisteet.length] = 450; 
+    jokiValinnat[huoltopisteet.length] = false;
+    paivitaHpKayttoliittyma();
+    laskeKaikki();
+}
+
+function poistaHuoltopiste() {
+    if (huoltopisteet.length > 0) {
+        huoltopisteet.pop();
+        paivitaHpKayttoliittyma();
+        laskeKaikki();
+    }
+}
+
+function paivitaHpKayttoliittyma() {
+    const container = document.getElementById('hp-container');
+    container.innerHTML = '';
+    huoltopisteet.forEach((hp, indeksi) => {
+        container.innerHTML += `
+            <div class="hp-block">
+                <div class="hp-row-inputs">
+                    <input type="text" class="hp-name" id="hp-name-${indeksi}" value="${hp.nimi}" oninput="paivitaHpNimi(${indeksi}, this.value)">
+                    <div>
+                        <input type="number" class="hp-km" id="hp-km-${indeksi}" value="${hp.km}" step="0.1" oninput="paivitaHpKm(${indeksi}, this.value)"> km
+                    </div>
+                </div>
+            </div>`;
+    });
+}
+
+function paivitaHpNimi(indeksi, arvo) { huoltopisteet[indeksi].nimi = arvo; laskeKaikki(); }
+function paivitaHpKm(indeksi, arvo) { huoltopisteet[indeksi].km = parseFloat(arvo) || 0; laskeKaikki(); }
+function valitseTriMatka(tyyppi, painike) { clearActiveButtons('#tri-presets'); painike.classList.add('active'); document.getElementById('dist-swim').value = triPresetit[tyyppi].swim; document.getElementById('dist-bike').value = triPresetit[tyyppi].bike; document.getElementById('dist-run').value = triPresetit[tyyppi].run; document.getElementById('bike-carbo').value = triPresetit[tyyppi].bikeCarbo; document.getElementById('run-carbo').value = triPresetit[tyyppi].runCarbo; laskeKaikki(); }
+function valitseJuoksuMatka(tyyppi, painike) {
+    clearActiveButtons('#run-presets');
+    painike.classList.add('active');
+    onkoCooperTesti = (tyyppi === 'cooper');
+    document.getElementById('dist-run').readOnly = onkoCooperTesti;
+    document.getElementById('run-dist-label').innerText = onkoCooperTesti ? "Matka 12 minuutissa (arvio):" : "Juoksun matka:";
+    document.getElementById('cooper-note').style.display = onkoCooperTesti ? 'block' : 'none';
+    if (!onkoCooperTesti) {
+        document.getElementById('dist-run').value = juoksuPresetit[tyyppi].run;
+    }
+    document.getElementById('run-carbo').value = juoksuPresetit[tyyppi].carbo;
+    laskeKaikki();
+}
+function aktivoiJuoksuManuaalinen(painike) { clearActiveButtons('#run-presets'); painike.classList.add('active'); laskeKaikki(); }
+function manuaalinenJuoksuMuutos() { 
+    if (nykyinenTila === 'juoksu') { 
+        onkoCooperTesti = false;
+        document.getElementById('run-dist-label').innerText = "Juoksun matka:";
+        document.getElementById('cooper-note').style.display = 'none';
+        clearActiveButtons('#run-presets'); 
+        const painikkeet = document.querySelectorAll('#run-presets .preset-btn'); 
+        painikkeet[painikkeet.length - 1].classList.add('active'); 
+    } 
+    laskeKaikki(); 
+}
+function clearActiveButtons(containerId) { const buttons = document.querySelectorAll(`${containerId} .preset-btn`); buttons.forEach(b => b.classList.remove('active')); }
+
+function muotoileAika(sekunnit) {
+    if (sekunnit < 0 || isNaN(sekunnit)) return '00:00:00';
+    const h = Math.floor(sekunnit / 3600);
+    const m = Math.floor((sekunnit % 3600) / 60);
+    const s = Math.floor(sekunnit % 60);
+    return h.toString().padStart(2, '0') + ':' + m.toString().padStart(2, '0') + ':' + s.toString().padStart(2, '0');
+}
+
+function muotoileKestoTunteina(sekunnit) {
+    const h = Math.floor(sekunnit / 3600);
+    const m = Math.floor((sekunnit % 3600) / 60);
+    return h + " h " + m + " min";
+}
+
+function muotoileMMSS(sekunnit) {
+    const m = Math.floor(sekunnit / 60);
+    const s = sekunnit % 60;
+    return m + ':' + s.toString().padStart(2, '0');
+}
+
+function laskeKelloAika(alkuPaiva, alkuTunti, alkuMinuutti, lisaSekunnit) {
+    let pvt = ["Sunnuntai", "Maanantai", "Tiistai", "Keskiviikko", "Torstai", "Perjantai", "Lauantai"];
+    let kokonaisMinuutit = alkuMinuutti + Math.floor(lisaSekunnit / 60);
+    let lukuMinuutti = kokonaisMinuutit % 60;
+    let kokonaisTunnit = alkuTunti + Math.floor(kokonaisMinuutit / 60);
+    let lukuTunti = kokonaisTunnit % 24;
+    let paivanLisays = Math.floor(kokonaisTunnit / 24);
+    let lopullinenPaivaIndex = (alkuPaiva + paivanLisays) % 7;
+    return `${pvt[lopullinenPaivaIndex].toLowerCase()}na klo ${lukuTunti.toString().padStart(2, '0')}:${lukuMinuutti.toString().padStart(2, '0')}`;
+}
+
+function laskeKaikki() {
+    const runPaceActual = parseInt(document.getElementById('run-pace').value);
+    document.getElementById('run-pace-val').innerText = muotoileMMSS(runPaceActual) + " / km";
+    
+    const runCarboRate = parseInt(document.getElementById('run-carbo').value);
+    document.getElementById('run-carbo-val').innerText = runCarboRate + " g/h";
+    
+    const drinkRatio = parseInt(document.getElementById('energy-ratio').value);
+    const gelRatio = 100 - drinkRatio;
+    document.getElementById('ratio-drink-val').innerText = drinkRatio + "%";
+    document.getElementById('ratio-gels-val').innerText = gelRatio + "%";
+
+    const customGelGrams = parseFloat(document.getElementById('custom-gel-g').value) || 45;
+    const customDrinkGrams = parseFloat(document.getElementById('custom-drink-g').value) || 90;
+    const customOtherGrams = parseFloat(document.getElementById('custom-other-g').value) || 0;
+
+    const fluidPerHour = parseInt(document.getElementById('ultra-fluid').value);
+    document.getElementById('ultra-fluid-val').innerText = fluidPerHour + " ml/h";
+
+    const lblDrinkGels = document.querySelectorAll('.lbl-gel-g');
+    const lblDrinkDrinks = document.querySelectorAll('.lbl-drink-g');
+    lblDrinkGels.forEach(el => el.innerText = customGelGrams);
+    lblDrinkDrinks.forEach(el => el.innerText = customDrinkGrams);
+
+    let kisanCarboYhteensa = 0;
+    let kisanNesteYhteensaMl = 0;
+    let kokonaisaikaSekunteina = 0;
+    let kisanJuomaPussitYhteensa = 0;
+
+    const rowsContainer = document.getElementById('split-rows-container');
+    const dropbagRowsContainer = document.getElementById('dropbag-rows-container');
+
+    const startDay = parseInt(document.getElementById('start-day').value) || 5;
+    const startHour = parseInt(document.getElementById('start-hour').value) || 0;
+    const startMin = parseInt(document.getElementById('start-min').value) || 0;
+
+    if (nykyinenTila === 'triathlon' || nykyinenTila === 'juoksu') {
+        rowsContainer.innerHTML = `
+            <div class="summary-row tri-field"><span>Uinti:</span> <span id="split-swim" class="split-time">00:00:00</span></div>
+            <div class="summary-row tri-field"><span>Vaihto 1 (T1):</span> <span id="split-t1" class="split-time">00:00:00</span></div>
+            <div class="summary-row tri-field"><span>Pyöräily:</span> <span id="split-bike" class="split-time">00:00:00</span></div>
+            <div class="summary-row tri-field"><span>Vaihto 2 (T2):</span> <span id="split-t2" class="split-time">00:00:00</span></div>
+            <div class="summary-row standard-run-field"><span>Juoksu (<span id="txt-dist-run">0</span> km):</span> <span id="split-run" class="split-time">00:00:00</span></div>
+            <div id="km-splits-container" style="display:none;"></div>
+        `;
+
+        if (nykyinenTila === 'triathlon') {
+            const swimDist = parseFloat(document.getElementById('dist-swim').value) || 0;
+            const bikeDist = parseFloat(document.getElementById('dist-bike').value) || 0;
+            const runDist = parseFloat(document.getElementById('dist-run').value) || 0;
+            document.getElementById('txt-dist-run').innerText = runDist;
+            
+            const swimPaceSec = parseInt(document.getElementById('swim-pace').value);
+            document.getElementById('swim-pace-val').innerText = muotoileMMSS(swimPaceSec) + " / 100m";
+
+            const t1Sec = parseInt(document.getElementById('t1-m').value);
+            document.getElementById('t1-m-val').innerText = Math.floor(t1Sec / 60) + " min " + (t1Sec % 60).toString().padStart(2, '0') + " s";
+
+            const bikeSpeed = parseInt(document.getElementById('bike-speed').value) / 10;
+            document.getElementById('bike-speed-val').innerText = bikeSpeed.toFixed(1) + " km/h";
+
+            const bikeCarboRate = parseInt(document.getElementById('bike-carbo').value);
+            document.getElementById('bike-carbo-val').innerText = bikeCarboRate + " g/h";
+
+            const t2Sec = parseInt(document.getElementById('t2-m').value);
+            document.getElementById('t2-m-val').innerText = Math.floor(t2Sec / 60) + " min " + (t2Sec % 60).toString().padStart(2, '0') + " s";
+            
+            const swimSplitSec = (swimDist / 100) * swimPaceSec;
+            const bikeSplitSec = bikeSpeed > 0 ? (bikeDist / bikeSpeed) * 3600 : 0;
+            const runSplitSec = runDist * runPaceActual;
+            
+            document.getElementById('split-swim').innerText = muotoileAika(swimSplitSec);
+            document.getElementById('split-t1').innerText = muotoileAika(t1Sec);
+            document.getElementById('split-bike').innerText = muotoileAika(bikeSplitSec);
+            document.getElementById('split-t2').innerText = muotoileAika(t2Sec);
+            document.getElementById('split-run').innerText = muotoileAika(runSplitSec);
+            
+            kokonaisaikaSekunteina = swimSplitSec + t1Sec + bikeSplitSec + t2Sec + runSplitSec;
+            
+            const bikeTimeHours = (bikeSplitSec + t1Sec) / 3600;
+            const runTimeHours = (runSplitSec + t2Sec) / 3600;
+            kisanCarboYhteensa = Math.round((bikeTimeHours * bikeCarboRate) + (runTimeHours * runCarboRate));
+        } else {
+            let runDist;
+            if (onkoCooperTesti) {
+                const cooperSekunnit = 12 * 60;
+                runDist = runPaceActual > 0 ? (cooperSekunnit / runPaceActual) : 0;
+                document.getElementById('dist-run').value = runDist.toFixed(2);
+            } else {
+                runDist = parseFloat(document.getElementById('dist-run').value) || 0;
+            }
+            document.getElementById('txt-dist-run').innerText = runDist.toFixed(2);
+            const runSplitSec = onkoCooperTesti ? (12 * 60) : (runDist * runPaceActual);
+            document.getElementById('split-run').innerText = muotoileAika(runSplitSec);
+            
+            kokonaisaikaSekunteina = runSplitSec;
+            kisanCarboYhteensa = Math.round((runSplitSec / 3600) * runCarboRate);
+
+            const kmSplitsBox = document.getElementById('km-splits-container');
+            if (runDist > 0 && runPaceActual > 0) {
+                let kokoKm = Math.floor(runDist + 0.0001);
+                let rivit = '';
+                for (let km = 1; km <= kokoKm; km++) {
+                    let kumulatiivinenSek = km * runPaceActual;
+                    rivit += `
+                        <div class="km-split-row">
+                            <span class="km-split-label">${km} km</span>
+                            <span class="km-split-pace">${muotoileMMSS(runPaceActual)} / km</span>
+                            <span class="km-split-cum">${muotoileAika(kumulatiivinenSek)}</span>
+                        </div>`;
+                }
+                let jaljellaKm = runDist - kokoKm;
+                if (jaljellaKm > 0.005) {
+                    rivit += `
+                        <div class="km-split-row km-split-viimeinen">
+                            <span class="km-split-label">${runDist.toFixed(2)} km (maali)</span>
+                            <span class="km-split-pace">${muotoileAika(jaljellaKm * runPaceActual)}</span>
+                            <span class="km-split-cum">${muotoileAika(runSplitSec)}</span>
+                        </div>`;
+                }
+                kmSplitsBox.innerHTML = `
+                    <div class="km-splits-header">
+                        <span>📍 Kilometrisplitit (${muotoileMMSS(runPaceActual)} / km)</span>
+                    </div>
+                    <div class="km-splits-list">
+                        <div class="km-split-row km-split-otsikko">
+                            <span class="km-split-label">Km</span>
+                            <span class="km-split-pace">Splitti</span>
+                            <span class="km-split-cum">Yhteensä</span>
+                        </div>
+                        ${rivit}
+                    </div>`;
+                kmSplitsBox.style.display = 'block';
+            } else {
+                kmSplitsBox.innerHTML = '';
+                kmSplitsBox.style.display = 'none';
+            }
+        }
+    } else if (nykyinenTila === 'ultra') {
+        const totalDist = parseFloat(document.getElementById('dist-ultra').value) || 0;
+        
+        let safeHps = [...huoltopisteet].filter(n => n.km > 0 && n.km < totalDist).sort((a, b) => a.km - b.km);
+        let valit = [];
+        let edellinenKm = 0;
+        let edellisenNimi = (nutsReitit[ultraTyyppi] && nutsReitit[ultraTyyppi].lahtoNimi) || "Startti";
+        let kumulatiivinenAika = 0;
+        
+        safeHps.forEach((hp, idx) => {
+            let valiMatka = hp.km - edellinenKm;
+            if (valiVauhdit[idx] === undefined) valiVauhdit[idx] = runPaceActual;
+            if (jokiValinnat[idx] === undefined) jokiValinnat[idx] = false;
+            if (juomaValinnat[idx] === undefined) juomaValinnat[idx] = false;
+            
+            let kaytettavaVauhti = valiVauhdit[idx];
+            let valiSekunnit = valiMatka * kaytettavaVauhti;
+            kumulatiivinenAika += valiSekunnit;
+            
+            valit.push({ 
+                alkuNimi: edellinenKm === 0 ? edellisenNimi : huoltopisteet[idx-1].nimi, 
+                loppuNimi: hp.nimi, 
+                matka: valiMatka,
+                kumulatiivinenKm: hp.km,
+                kestoSek: valiSekunnit,
+                kokonaisAikaHP: kumulatiivinenAika,
+                vauhtiIndex: idx,
+                nykyinenVauhti: kaytettavaVauhti,
+                onkoJoki: jokiValinnat[idx],
+                naytaJuomaValinta: true,
+                onkoJuoma: juomaValinnat[idx],
+                kaytaPussi: (idx === 0) ? lahtoJuoma : juomaValinnat[idx - 1],
+                onkoDropbag: hp.dropbag || false
+            });
+            edellinenKm = hp.km;
+            edellisenNimi = hp.nimi;
+        });
+        
+        let loppuMatka = totalDist - edellinenKm;
+        let viimeinenIdx = safeHps.length;
+        if (valiVauhdit[viimeinenIdx] === undefined) valiVauhdit[viimeinenIdx] = runPaceActual;
+        if (jokiValinnat[viimeinenIdx] === undefined) jokiValinnat[viimeinenIdx] = false;
+        
+        let kaytettavaVauhti = valiVauhdit[viimeinenIdx];
+        let loppuSekunnit = loppuMatka * kaytettavaVauhti;
+        kumulatiivinenAika += loppuSekunnit;
+        
+        valit.push({ 
+            alkuNimi: edellisenNimi, 
+            loppuNimi: (nutsReitit[ultraTyyppi] && nutsReitit[ultraTyyppi].maaliNimi) || "Maali", 
+            matka: loppuMatka,
+            kumulatiivinenKm: totalDist,
+            kestoSek: loppuSekunnit,
+            kokonaisAikaHP: kumulatiivinenAika,
+            vauhtiIndex: viimeinenIdx,
+            nykyinenVauhti: kaytettavaVauhti,
+            onkoJoki: jokiValinnat[viimeinenIdx],
+            naytaJuomaValinta: false,
+            onkoJuoma: false,
+            kaytaPussi: (viimeinenIdx === 0) ? lahtoJuoma : juomaValinnat[viimeinenIdx - 1],
+            onkoDropbag: false
+        });
+
+        kokonaisaikaSekunteina = kumulatiivinenAika;
+        kisanCarboYhteensa = Math.round((kokonaisaikaSekunteina / 3600) * runCarboRate);
+        kisanNesteYhteensaMl = Math.round((kokonaisaikaSekunteina / 3600) * fluidPerHour);
+
+        rowsContainer.innerHTML = '';
+        dropbagRowsContainer.innerHTML = '';
+        let dropbagsLoytyi = false;
+
+        kisanJuomaPussitYhteensa = (lahtoJuoma ? 1 : 0) + Object.values(juomaValinnat).filter(v => v).length;
+
+        valit.forEach((vali, i) => {
+            let valiTunnit = vali.kestoSek / 3600;
+            let valiCarbo = valiTunnit * runCarboRate;
+            let valiCarboJuoma = vali.kaytaPussi ? customDrinkGrams : 0;
+            let valiCarboGeeli = Math.max(0, valiCarbo - valiCarboJuoma);
+            
+            let valiGeelit = parseFloat((valiCarboGeeli / customGelGrams).toFixed(1));
+            let valiVesiMl = Math.round((valiTunnit * fluidPerHour));
+            vali.valiGeelit = valiGeelit;
+
+            let kelloAikaPisteella = laskeKelloAika(startDay, startHour, startMin, vali.kokonaisAikaHP);
+            
+            let jokiTeksti = vali.onkoJoki 
+                ? `<span class="river-alert">💧 Reitillä on joki!</span>` 
+                : '';
+
+            let dropbagTeksti = vali.onkoDropbag 
+                ? `<span class="dropbag-alert">💼 Drop Bag</span>` 
+                : '';
+
+            let juomaValintaHtml = vali.naytaJuomaValinta ? `
+                            <div class="drink-checkbox-container">
+                                <input type="checkbox" id="drink-chk-${vali.vauhtiIndex}" ${vali.onkoJuoma ? 'checked' : ''} onchange="muutaJuomaValinta(${vali.vauhtiIndex}, this.checked)">
+                                <label for="drink-chk-${vali.vauhtiIndex}">🥤 Urheilujuoma pisteellä ${vali.loppuNimi} (${customDrinkGrams}g)</label>
+                            </div>` : '';
+
+            rowsContainer.innerHTML += `
+                <div style="margin-bottom: 20px; border-bottom: 2px dashed #bdc3c7; padding-bottom: 15px;">
+                    <div class="summary-row">
+                        <span style="color:#2c3e50; font-weight:bold; font-size:15px;">🌲 ${vali.alkuNimi} ➔ ${vali.loppuNimi}</span>
+                        <span style="color: #7f8c8d; font-size:13px; font-weight:bold;">Väli: ${vali.matka.toFixed(1)} km | Lähdöstä: ${vali.kumulatiivinenKm.toFixed(1)} km</span>
+                    </div>
+                    <div class="ultra-interval-report">
+                        🥇 <strong>Aika lähdöstä pisteelle:</strong> <span style="color:#2c3e50; font-weight:bold; font-size:16px; background-color: #fdf2e9; padding: 2px 6px; border-radius: 4px;">${muotoileKestoTunteina(vali.kokonaisAikaHP)}</span> 
+                        <span style="font-size:12px; color:#7f8c8d; margin-left:5px;">(${kelloAikaPisteella})</span>
+                        <br>
+                        ⏱️ Osuuden kesto: <strong>${muotoileKestoTunteina(vali.kestoSek)}</strong>
+                        
+                        <div class="interval-pace-box">
+                            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px; color:#34495e;">
+                                <span>🏃 Säädä tämän välin vauhtia:</span>
+                                <strong>${muotoileMMSS(vali.nykyinenVauhti)} / km</strong>
+                            </div>
+                            <input type="range" min="180" max="1080" step="5" value="${vali.nykyinenVauhti}" oninput="muutaValiVauhti(${vali.vauhtiIndex}, this.value)">
+                        </div>
+
+                        <div class="checkbox-container-row">
+                            <div class="river-checkbox-container">
+                                <input type="checkbox" id="river-chk-${vali.vauhtiIndex}" ${vali.onkoJoki ? 'checked' : ''} onchange="muutaJokiValinta(${vali.vauhtiIndex}, this.checked)">
+                                <label for="river-chk-${vali.vauhtiIndex}">Joki / luonnonvesi</label>
+                            </div>
+                        </div>
+                        ${juomaValintaHtml}
+                        
+                        <hr style="border: 0; border-top: 1px solid #f2f2f2; margin: 8px 0;">
+                        💧 Nestetarve välille: <strong>${valiVesiMl} ml</strong> ${jokiTeksti}<br>
+                        🥤 Urheilujuoma käytössä: <strong>${vali.kaytaPussi ? 'Kyllä (1 pussi)' : 'Ei'}</strong> / 🍇 Geelit: <strong>${valiGeelit.toFixed(1)} kpl</strong> ${dropbagTeksti}
+                    </div>
+                </div>
+            `;
+
+            if (vali.onkoDropbag) {
+                dropbagsLoytyi = true;
+            }
+        });
+
+        // PAKKAUSLISTA: rakennetaan ETEENPÄIN katsoen, jotta kunkin pisteen oma
+        // "Urheilujuoma pisteellä X" -valinta vaikuttaa suoraan SAMAN pisteen pakkauslistaan
+        // (se ohjaa aina seuraavaa väliä, joka on ensimmäinen tästä pisteestä eteenpäin laskettava väli).
+        let dropbagIndeksit = [];
+        valit.forEach((v, idx) => { if (v.onkoDropbag) dropbagIndeksit.push(idx); });
+
+        if (dropbagsLoytyi) {
+            let ekaRaja = dropbagIndeksit[0];
+            let starttiGeelit = 0, starttiJuomat = 0;
+            for (let idx = 0; idx <= ekaRaja; idx++) {
+                starttiGeelit += valit[idx].valiGeelit;
+                starttiJuomat += valit[idx].kaytaPussi ? 1 : 0;
+            }
+            dropbagRowsContainer.innerHTML += `
+                <div class="dropbag-point-header">
+                    <span class="dp-title">🚀 Lähtö / Aloituspakkaus</span>
+                    <span class="dp-subtitle" style="color:#27ae60;">Mukaan starttiin:</span>
+                </div>
+                <div style="font-size:13px; padding: 5px 0 10px 10px; color:#34495e; border-bottom: 1px solid #d4e6f1; margin-bottom: 8px;">
+                    🍇 Geelejä matkaan: <strong>${Math.ceil(starttiGeelit)} kpl</strong><br>
+                    🥤 Urheilujuomajauhetta: <strong>${Math.ceil(starttiJuomat)} kpl (${customDrinkGrams}g)</strong>
+                </div>
+            `;
+
+            dropbagIndeksit.forEach((dIdx, k) => {
+                let alku = dIdx + 1;
+                let loppu = (k + 1 < dropbagIndeksit.length) ? dropbagIndeksit[k + 1] : (valit.length - 1);
+                let geelit = 0, juomat = 0;
+                for (let idx = alku; idx <= loppu; idx++) {
+                    geelit += valit[idx].valiGeelit;
+                    juomat += valit[idx].kaytaPussi ? 1 : 0;
+                }
+                dropbagRowsContainer.innerHTML += `
+                    <div class="dropbag-point-header">
+                        <span class="dp-title">💼 Piste: ${valit[dIdx].loppuNimi} (${valit[dIdx].kumulatiivinenKm.toFixed(1)} km)</span>
+                        <span class="dp-subtitle" style="color:#e67e22;">Täydennys seuraavalle välille:</span>
+                    </div>
+                    <div style="font-size:13px; padding: 5px 0 10px 10px; color:#34495e; border-bottom: 1px solid #d4e6f1; margin-bottom: 8px;">
+                        🍇 Geelejä kassiin: <strong>${Math.ceil(geelit)} kpl</strong><br>
+                        🥤 Urheilujuomajauhetta: <strong>${Math.ceil(juomat)} kpl (${customDrinkGrams}g)</strong>
+                    </div>
+                `;
+            });
+        } else {
+            dropbagRowsContainer.innerHTML = `<div style="text-align:center; font-size:13px; color:#7f8c8d; padding:10px;">Reitillä ei ole drop bag -pisteitä.</div>`;
+        }
+    }
+
+    document.getElementById('kokonaisaika').innerText = muotoileAika(kokonaisaikaSekunteina);
+    if (nykyinenTila === 'ultra') {
+        document.getElementById('maali-kello-aika').innerText = "Arvioitu maaliintulo: " + laskeKelloAika(startDay, startHour, startMin, kokonaisaikaSekunteina);
+    }
+
+    let carboFromDrink, carboFromGels, drinkBottles, gelsCount;
+    if (nykyinenTila === 'ultra') {
+        carboFromDrink = kisanJuomaPussitYhteensa * customDrinkGrams;
+        carboFromGels = Math.max(0, kisanCarboYhteensa - carboFromDrink - customOtherGrams);
+        drinkBottles = kisanJuomaPussitYhteensa.toString();
+        gelsCount = (carboFromGels / customGelGrams).toFixed(1);
+    } else {
+        carboFromDrink = kisanCarboYhteensa * (drinkRatio / 100);
+        carboFromGels = Math.max(0, kisanCarboYhteensa - carboFromDrink - customOtherGrams);
+        drinkBottles = (carboFromDrink / customDrinkGrams).toFixed(1);
+        gelsCount = (carboFromGels / customGelGrams).toFixed(1);
+    }
+
+    document.getElementById('total-carbo-grams').innerText = kisanCarboYhteensa + " g";
+    document.getElementById('total-drink-bottles').innerText = drinkBottles + " pulloa (" + Math.round(carboFromDrink) + " g HH)";
+    document.getElementById('total-gels-count').innerText = gelsCount + " kpl (" + Math.round(carboFromGels) + " g HH)";
+    document.getElementById('total-other-grams').innerText = Math.round(Math.min(customOtherGrams, kisanCarboYhteensa - carboFromDrink)) + " g HH";
+
+    kisanNesteYhteensaMl = Math.round((kokonaisaikaSekunteina / 3600) * fluidPerHour);
+    document.getElementById('nduranz-ml-total').innerText = `~${kisanNesteYhteensaMl} ml vettä / juomaa`;
+
+    const triFields = document.querySelectorAll('.tri-field');
+    const stdRunFields = document.querySelectorAll('.standard-run-field');
+    triFields.forEach(f => f.style.display = nykyinenTila === 'triathlon' ? '' : 'none');
+    stdRunFields.forEach(f => f.style.display = nykyinenTila === 'ultra' ? 'none' : '');
+}
+
+window.onload = function() {
+    vaihdaTila('triathlon');
+};
+</script>
+
+</body>
+</html>
